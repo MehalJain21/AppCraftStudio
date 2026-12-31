@@ -209,7 +209,10 @@ internal static class ReactTemplates
               }),
             })
 
-            if (!response.ok) return setError('Could not save.')
+            if (!response.ok) {
+              const body = await response.json().catch(() => null)
+              return setError(body?.error ?? 'Could not save.')
+            }
             form.reset()
             setVersion((v) => v + 1)
           }
