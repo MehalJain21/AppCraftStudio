@@ -25,5 +25,18 @@ public class UniqueRuleTests
 
         Assert.Contains("UniqueViolation", controller);
         Assert.Contains("UX_Students_", controller);
+
+           
+    }
+
+        [Fact]
+    public void New_fields_are_added_to_old_tables()
+    {
+        var table = new TableDesign("students", [new FieldDesign("email", "Text", true, 50)]);
+
+        var files = new CodeGenerator().Generate([table]);
+        var sql = files.Single(f => f.Path == "Database/Students.sql").Content;
+
+        Assert.Contains("ADD COLUMN IF NOT EXISTS \"Email\" varchar(50);", sql);
     }
 }

@@ -142,7 +142,8 @@ public class CodeGenerator : ICodeGenerator
                     Init = f.Type == "Text" && f.IsRequired ? " = \"\";" : "",
                     Sql = SqlType(f) + (f.IsRequired ? " NOT NULL" : ""),
                     Sample = SampleValue(f.Type),
-                    Unique = f.IsUnique
+                    Unique = f.IsUnique,
+                     ColumnType = SqlType(f)
 
                 }).ToList()
             };

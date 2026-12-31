@@ -2,13 +2,16 @@ namespace AppCraft.Infrastructure.Data;
 
 internal static class DataTemplates
 {
-        public const string Table = """
+           public const string Table = """
         CREATE TABLE IF NOT EXISTS "{{ name }}" (
             "Id" uuid PRIMARY KEY
         {{~ for f in fields ~}}
             , "{{ f.name }}" {{ f.sql }}
         {{~ end ~}}
         );
+        {{~ for f in fields ~}}
+        ALTER TABLE "{{ name }}" ADD COLUMN IF NOT EXISTS "{{ f.name }}" {{ f.column_type }};
+        {{~ end ~}}
         {{~ for f in fields ~}}
         {{~ if f.unique ~}}
         CREATE UNIQUE INDEX IF NOT EXISTS "UX_{{ name }}_{{ f.name }}" ON "{{ name }}" ("{{ f.name }}");
