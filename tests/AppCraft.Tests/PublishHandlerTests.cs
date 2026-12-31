@@ -1,3 +1,4 @@
+using AppCraft.Application;
 using AppCraft.Application.Code;
 using AppCraft.Application.Pages;
 using AppCraft.Application.Publishing;
@@ -20,6 +21,18 @@ public class PublishHandlerTests
         Assert.Equal(0, fake.SavedVersions);
         var failure = Assert.Single(fake.Failures);
         Assert.Contains("Save row", failure.Message);
+    }
+
+    [Fact]
+    public async Task Rehearsal_problems_block_publishing()
+    {
+        var fake = new Fakes { TestsPass = true, FailedActions = 1 };
+
+        await Publish(fake);
+
+        Assert.Equal(0, fake.SavedVersions);
+        var failure = Assert.Single(fake.Failures);
+        Assert.Contains("Field was removed", failure.Message);
     }
 
     [Fact]
@@ -46,18 +59,20 @@ public class PublishHandlerTests
 
     private static async Task Publish(Fakes fake)
     {
-        var handler = new PublishHandler(fake, fake, fake, fake, fake, fake, fake, fake);
+        var handler = new PublishHandler(fake, fake, fake, fake, fake, fake, fake, fake, fake);
         var command = new PublishCommand(Guid.NewGuid(), Guid.NewGuid(), _ => Task.CompletedTask);
 
         await handler.Handle(command, CancellationToken.None);
     }
 
-    // one class that pretends to be all 8 parts
+    // one class that pretends to be all 9 parts
     private class Fakes : IPageWriter, IPageReader, ITableReader, IDesignReader,
-        ICodeGenerator, ITestRunner, IVersionStore, IFailureStore
+        ICodeGenerator, ITestRunner, IVersionStore, IFailureStore,
+        IQueryHandler<RehearsalQuery, Result<RehearsalReport>>
     {
         public bool Allowed = true;
         public bool TestsPass;
+        public int FailedActions;
         public int SavedVersions;
         public List<PublishFailure> Failures = [];
 
@@ -85,6 +100,16 @@ public class PublishHandlerTests
                 TestsPass,
                 [new("Save row", TestsPass, TestsPass ? null : "Name is missing")],
                 ""));
+
+        public Task<Result<RehearsalReport>> Handle(RehearsalQuery query, CancellationToken ct)
+        {
+            List<Problem> problems = FailedActions > 0
+                ? [new("Students", "Field was removed", "Add it back.", 1)]
+                : [];
+
+            var report = new RehearsalReport(1, FailedActions, problems);
+            return Task.FromResult(new Result<RehearsalReport>(report));
+        }
 
         public Task<int> Add(Guid projectId, string snapshot, CancellationToken ct) =>
             Task.FromResult(++SavedVersions);

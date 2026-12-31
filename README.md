@@ -20,6 +20,7 @@ Replays users' old actions on a new design using fake data, then shows what will
 - Publish with a live log and app link
 - Version history and restore
 - Dashboard for usage, activity and publish errors
+- Publish runs Rebuild Rehearsal first and blocks changes that would break
 
 ## Tech Stack
 
@@ -57,4 +58,3 @@ Open http://localhost:5173
 
 - Docker and online deployment
 - Table links, unique rules and login in generated apps
-- Run Rebuild Rehearsal automatically during publish

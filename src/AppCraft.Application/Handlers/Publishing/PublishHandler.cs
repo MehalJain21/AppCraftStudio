@@ -15,7 +15,8 @@ public class PublishHandler(
     ICodeGenerator generator,
     ITestRunner runner,
     IVersionStore versions,
-    IFailureStore failures)
+    IFailureStore failures,
+    IQueryHandler<RehearsalQuery, Result<RehearsalReport>> rehearsal)
     : ICommandHandler<PublishCommand, Result<int>>
 {
     public async Task<Result<int>> Handle(PublishCommand command, CancellationToken ct)
@@ -54,11 +55,33 @@ public class PublishHandler(
                 .Select(t => $"{t.Name}: {t.Error}"));
 
             if (message.Length == 0) message = report.Log;
-            if (message.Length > 2000) message = message[^2000..];
 
-            await failures.Add(new PublishFailure { ProjectId = projectId, Message = message }, ct);
-
+            await SaveFailure(projectId, message, ct);
             return new(default, "Publish blocked because tests failed.");
+        }
+
+        await log("Running Rebuild Rehearsal...");
+        var (check, checkError) = await rehearsal.Handle(new RehearsalQuery(userId, projectId), ct);
+
+        if (check is null)
+            return new(default, checkError ?? "Rehearsal could not run.");
+
+        var (total, failed, problems) = check;
+        await log($"Replayed {total} old actions. {failed} would fail.");
+
+        if (failed > 0)
+        {
+            var lines = new List<string>();
+
+            foreach (var (tableName, issue, fix, count) in problems)
+            {
+                var line = $"{tableName}: {issue} Fix: {fix} ({count} times)";
+                lines.Add(line);
+                await log($"FAIL  {line}");
+            }
+
+            await SaveFailure(projectId, string.Join("\n", lines), ct);
+            return new(default, "Publish blocked because Rebuild Rehearsal found problems.");
         }
 
         await log("Saving version...");
@@ -85,5 +108,12 @@ public class PublishHandler(
         }, JsonSerializerOptions.Web);
 
         return new(await versions.Add(projectId, snapshot, ct));
+    }
+
+    private async Task SaveFailure(Guid projectId, string message, CancellationToken ct)
+    {
+        if (message.Length > 2000) message = message[^2000..];
+
+        await failures.Add(new PublishFailure { ProjectId = projectId, Message = message }, ct);
     }
 }
