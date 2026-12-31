@@ -73,6 +73,28 @@ public class ProjectWriter(AppDbContext db) : IProjectWriter
             });
         }
 
+        var pages = await db.Set<AppPage>()
+            .AsNoTracking()
+            .Where(p => p.ProjectId == sourceId)
+            .ToListAsync(ct);
+
+        foreach (var page in pages)
+        {
+            var layout = page.Layout;
+
+            // point the widgets to the new tables
+            foreach (var (oldId, newId) in newIds)
+                layout = layout.Replace(oldId.ToString(), newId.ToString());
+
+            db.Set<AppPage>().Add(new AppPage
+            {
+                ProjectId = copy.Id,
+                Name = page.Name,
+                Layout = layout,
+                CreatedAt = page.CreatedAt
+            });
+        }
+
         // saves everything together: all or nothing
         await db.SaveChangesAsync(ct);
     }
