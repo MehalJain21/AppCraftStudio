@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AppCraft.Application\AppCraft.Application.csproj" />
+    <ProjectReference Include="..\..\src\AppCraft.Infrastructure\AppCraft.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

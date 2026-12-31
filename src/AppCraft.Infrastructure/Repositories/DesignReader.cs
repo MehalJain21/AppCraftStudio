@@ -8,13 +8,15 @@ namespace AppCraft.Infrastructure.Data;
 public class DesignReader(IConfiguration config) : IDesignReader
 {
     private record Row(
-        string TableName, string? FieldName, string? Type, bool? IsRequired, int? MaxLength);
+        string TableName, string? FieldName, string? Type, bool? IsRequired, int? MaxLength,
+        bool? IsUnique);
 
     public async Task<List<TableDesign>> Read(Guid projectId, Guid userId, CancellationToken ct)
     {
         const string sql = """
             SELECT t.name AS tablename, f.name AS fieldname, f.type,
-                   f.is_required AS isrequired, f.max_length AS maxlength
+                   f.is_required AS isrequired, f.max_length AS maxlength,
+                   f.is_unique AS isunique
             FROM app_tables t
             JOIN projects p ON p.id = t.project_id
             JOIN team_members m ON m.team_id = p.team_id AND m.user_id = @userId
@@ -33,7 +35,8 @@ public class DesignReader(IConfiguration config) : IDesignReader
             .Select(g => new TableDesign(g.Key, g
                 .Where(r => r.FieldName is not null)
                 .Select(r => new FieldDesign(
-                    r.FieldName!, r.Type!, r.IsRequired ?? false, r.MaxLength))
+                    r.FieldName!, r.Type!, r.IsRequired ?? false, r.MaxLength,
+                    r.IsUnique ?? false))
                 .ToList()))
             .ToList();
     }

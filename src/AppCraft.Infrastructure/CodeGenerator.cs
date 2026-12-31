@@ -141,7 +141,9 @@ public class CodeGenerator : ICodeGenerator
                     Max = f.MaxLength,
                     Init = f.Type == "Text" && f.IsRequired ? " = \"\";" : "",
                     Sql = SqlType(f) + (f.IsRequired ? " NOT NULL" : ""),
-                    Sample = SampleValue(f.Type)
+                    Sample = SampleValue(f.Type),
+                    Unique = f.IsUnique
+
                 }).ToList()
             };
 
@@ -152,7 +154,7 @@ public class CodeGenerator : ICodeGenerator
             Add($"Commands/{name}Commands.cs", CommandTemplate);
             Add($"Queries/{name}Queries.cs", QueryTemplate);
             Add($"Interfaces/I{name}Store.cs", StoreTemplate);
-            Add($"Handlers/{name}Handlers.cs", HandlerTemplate);
+            Add($"Handlers/{name}Handlers.cs", HandlerTemplate);        
             Add($"Database/{name}.sql", DataTemplates.Table);
             Add($"Data/{name}Store.cs", DataTemplates.Store);
             Add($"Controllers/{name}Controller.cs", DataTemplates.Controller);

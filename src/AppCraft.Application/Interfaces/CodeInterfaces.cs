@@ -1,6 +1,6 @@
 namespace AppCraft.Application.Code;
 
-public record FieldDesign(string Name, string Type, bool IsRequired, int? MaxLength);
+public record FieldDesign(string Name, string Type, bool IsRequired, int? MaxLength, bool IsUnique = false);
 public record TableDesign(string Name, List<FieldDesign> Fields);
 public record CodeFile(string Path, string Content);
 

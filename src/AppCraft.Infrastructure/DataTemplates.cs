@@ -2,13 +2,18 @@ namespace AppCraft.Infrastructure.Data;
 
 internal static class DataTemplates
 {
-    public const string Table = """
+        public const string Table = """
         CREATE TABLE IF NOT EXISTS "{{ name }}" (
             "Id" uuid PRIMARY KEY
         {{~ for f in fields ~}}
             , "{{ f.name }}" {{ f.sql }}
         {{~ end ~}}
         );
+        {{~ for f in fields ~}}
+        {{~ if f.unique ~}}
+        CREATE UNIQUE INDEX IF NOT EXISTS "UX_{{ name }}_{{ f.name }}" ON "{{ name }}" ("{{ f.name }}");
+        {{~ end ~}}
+        {{~ end ~}}
         """;
 
     public const string Store = """"
@@ -55,12 +60,13 @@ internal static class DataTemplates
         }
         """";
 
-    public const string Controller = """
+       public const string Controller = """
         using Generated.Commands;
         using Generated.Interfaces;
         using Generated.Models;
         using Generated.Queries;
         using Microsoft.AspNetCore.Mvc;
+        using Npgsql;
 
         namespace Generated.Controllers;
 
@@ -77,8 +83,18 @@ internal static class DataTemplates
             [HttpPost]
             public async Task<IActionResult> Create(Create{{ name }}Command command,
                 [FromServices] ICommandHandler<Create{{ name }}Command, Guid> handler,
-                CancellationToken ct) =>
-                Ok(new { id = await handler.Handle(command, ct) });
+                CancellationToken ct)
+            {
+                try
+                {
+                    return Ok(new { id = await handler.Handle(command, ct) });
+                }
+                catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+                {
+                    var field = ex.ConstraintName?.Replace("UX_{{ name }}_", "");
+                    return Conflict(new { error = $"This {field} already exists." });
+                }
+            }
 
             [HttpDelete("{id:guid}")]
             public async Task<IActionResult> Delete(Guid id,
