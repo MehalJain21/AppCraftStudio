@@ -39,4 +39,18 @@ public class UniqueRuleTests
 
         Assert.Contains("ADD COLUMN IF NOT EXISTS \"Email\" varchar(50);", sql);
     }
+
+        [Fact]
+    public void Linked_table_gets_the_parent_id()
+    {
+        var courses = new TableDesign("courses", [new FieldDesign("title", "Text", true, 50)]);
+        var students = new TableDesign("students",
+            [new FieldDesign("name", "Text", true, 50)], ["courses"]);
+
+        var files = new CodeGenerator().Generate([students, courses]);
+        var sql = files.Single(f => f.Path == "Database/Links/links.sql").Content;
+
+        Assert.Contains("ALTER TABLE \"Students\" ADD COLUMN IF NOT EXISTS \"CoursesId\"", sql);
+        Assert.Contains("REFERENCES \"Courses\"", sql);
+    }
 }

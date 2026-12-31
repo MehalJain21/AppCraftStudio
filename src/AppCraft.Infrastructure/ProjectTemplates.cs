@@ -51,16 +51,21 @@ internal static class ProjectTemplates
 
         var app = builder.Build();
 
-        // create the database tables on first run
+               // create the database tables on first run
         await using (var connection = new NpgsqlConnection(app.Configuration.GetConnectionString("Default")))
         {
             var folder = Path.Combine(app.Environment.ContentRootPath, "Database");
 
             foreach (var file in Directory.GetFiles(folder, "*.sql"))
                 await connection.ExecuteAsync(await File.ReadAllTextAsync(file));
+
+            // links run last, when every table already exists
+            var links = Path.Combine(folder, "Links", "links.sql");
+            if (File.Exists(links))
+                await connection.ExecuteAsync(await File.ReadAllTextAsync(links));
         }
 
-        app.UseSwagger();
+               app.UseSwagger();
         app.UseSwaggerUI();
         app.MapControllers();
         app.Run();

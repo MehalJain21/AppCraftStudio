@@ -11,6 +11,8 @@ public class DesignReader(IConfiguration config) : IDesignReader
         string TableName, string? FieldName, string? Type, bool? IsRequired, int? MaxLength,
         bool? IsUnique);
 
+    private record Link(string Parent, string Child);
+
     public async Task<List<TableDesign>> Read(Guid projectId, Guid userId, CancellationToken ct)
     {
         const string sql = """
@@ -25,10 +27,21 @@ public class DesignReader(IConfiguration config) : IDesignReader
             ORDER BY t.name, f.name
             """;
 
+        const string linkSql = """
+            SELECT p.name AS parent, c.name AS child
+            FROM app_links l
+            JOIN app_tables p ON p.id = l.from_table_id
+            JOIN app_tables c ON c.id = l.to_table_id
+            WHERE c.project_id = @projectId AND l.type = 'OneToMany'
+            """;
+
         await using var connection = new NpgsqlConnection(config.GetConnectionString("Default"));
 
         var rows = await connection.QueryAsync<Row>(
             new CommandDefinition(sql, new { projectId, userId }, cancellationToken: ct));
+
+        var links = (await connection.QueryAsync<Link>(
+            new CommandDefinition(linkSql, new { projectId }, cancellationToken: ct))).ToList();
 
         return rows
             .GroupBy(r => r.TableName)
@@ -37,7 +50,8 @@ public class DesignReader(IConfiguration config) : IDesignReader
                 .Select(r => new FieldDesign(
                     r.FieldName!, r.Type!, r.IsRequired ?? false, r.MaxLength,
                     r.IsUnique ?? false))
-                .ToList()))
+                .ToList(),
+                links.Where(l => l.Child == g.Key).Select(l => l.Parent).ToList()))
             .ToList();
     }
 }

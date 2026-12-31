@@ -127,6 +127,13 @@ public class CodeGenerator : ICodeGenerator
 
         files.AddRange(ReactTemplates.Files(tables));
 
+                var links = tables.SelectMany(t => (t.Parents ?? []).Select(p =>
+            $"ALTER TABLE \"{Capital(t.Name)}\" ADD COLUMN IF NOT EXISTS \"{Capital(p)}Id\" " +
+            $"uuid REFERENCES \"{Capital(p)}\" (\"Id\") ON DELETE SET NULL;")).ToList();
+
+        if (links.Count > 0)
+            files.Add(new("Database/Links/links.sql", string.Join("\n", links)));
+
         // files made for every table
         foreach (var table in tables)
         {
