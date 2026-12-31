@@ -9,11 +9,11 @@ namespace AppCraft.Api.Hubs;
 [Authorize]
 public class PublishHub(ICommandHandler<PublishCommand, Result<int>> handler) : Hub
 {
-    public async Task Publish(Guid projectId)
+    public async Task Publish(Guid projectId, bool force)
     {
         Task Log(string line) => Clients.Caller.SendAsync("log", line);
 
-        var command = new PublishCommand(Context.User!.UserId(), projectId, Log);
+        var command = new PublishCommand(Context.User!.UserId(), projectId, Log, force);
         var result = await handler.Handle(command, Context.ConnectionAborted);
 
         await Log(result.Error ?? $"Published version {result.Value}!");

@@ -36,6 +36,17 @@ public class PublishHandlerTests
     }
 
     [Fact]
+    public async Task Publish_anyway_saves_despite_rehearsal_problems()
+    {
+        var fake = new Fakes { TestsPass = true, FailedActions = 1 };
+
+        await Publish(fake, force: true);
+
+        Assert.Equal(1, fake.SavedVersions);
+        Assert.Empty(fake.Failures);
+    }
+
+    [Fact]
     public async Task Passed_tests_save_a_version()
     {
         var fake = new Fakes { TestsPass = true };
@@ -57,10 +68,10 @@ public class PublishHandlerTests
         Assert.Empty(fake.Failures);
     }
 
-    private static async Task Publish(Fakes fake)
+    private static async Task Publish(Fakes fake, bool force = false)
     {
         var handler = new PublishHandler(fake, fake, fake, fake, fake, fake, fake, fake, fake);
-        var command = new PublishCommand(Guid.NewGuid(), Guid.NewGuid(), _ => Task.CompletedTask);
+        var command = new PublishCommand(Guid.NewGuid(), Guid.NewGuid(), _ => Task.CompletedTask, force);
 
         await handler.Handle(command, CancellationToken.None);
     }

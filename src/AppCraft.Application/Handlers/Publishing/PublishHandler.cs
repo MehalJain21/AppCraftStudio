@@ -21,7 +21,7 @@ public class PublishHandler(
 {
     public async Task<Result<int>> Handle(PublishCommand command, CancellationToken ct)
     {
-        var (userId, projectId, log) = command;
+        var (userId, projectId, log, force) = command;
 
         if (!await access.CanEdit(projectId, userId, ct))
             return new(default, "You cannot publish this project.");
@@ -80,8 +80,13 @@ public class PublishHandler(
                 await log($"FAIL  {line}");
             }
 
-            await SaveFailure(projectId, string.Join("\n", lines), ct);
-            return new(default, "Publish blocked because Rebuild Rehearsal found problems.");
+            if (!force)
+            {
+                await SaveFailure(projectId, string.Join("\n", lines), ct);
+                return new(default, "Publish blocked because Rebuild Rehearsal found problems.");
+            }
+
+            await log("Publishing anyway, as you asked.");
         }
 
         await log("Saving version...");
