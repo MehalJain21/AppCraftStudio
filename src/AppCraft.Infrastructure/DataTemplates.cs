@@ -35,8 +35,8 @@ internal static class DataTemplates
             public async Task Add({{ name }} item, CancellationToken ct)
             {
                 const string sql = """
-                    INSERT INTO "{{ name }}" ("Id"{{ for f in fields }}, "{{ f.name }}"{{ end }})
-                    VALUES (@Id{{ for f in fields }}, @{{ f.name }}{{ end }})
+                  INSERT INTO "{{ name }}" ("Id"{{ for f in fields }}, "{{ f.name }}"{{ end }}{{ for p in parents }}, "{{ p }}"{{ end }})
+                    VALUES (@Id{{ for f in fields }}, @{{ f.name }}{{ end }}{{ for p in parents }}, @{{ p }}{{ end }})
                     """;
 
                 await using var connection = Open();

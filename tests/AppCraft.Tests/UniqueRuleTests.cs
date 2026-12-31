@@ -52,5 +52,13 @@ public class UniqueRuleTests
 
         Assert.Contains("ALTER TABLE \"Students\" ADD COLUMN IF NOT EXISTS \"CoursesId\"", sql);
         Assert.Contains("REFERENCES \"Courses\"", sql);
-    }
+
+                var model = files.Single(f => f.Path == "Models/Students.cs").Content;
+        var store = files.Single(f => f.Path == "Data/StudentsStore.cs").Content;
+
+        Assert.Contains("public Guid? CoursesId", model);
+        Assert.Contains("@CoursesId", store);
+}
+
+       
 }

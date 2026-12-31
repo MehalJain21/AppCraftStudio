@@ -20,7 +20,7 @@ public class CodeGenerator : ICodeGenerator
         }
         """;
 
-    private const string ModelTemplate = """
+   private const string ModelTemplate = """
         using System.ComponentModel.DataAnnotations;
 
         namespace Generated.Models;
@@ -34,6 +34,9 @@ public class CodeGenerator : ICodeGenerator
         {{~ end ~}}
             public {{ f.type }} {{ f.name }} { get; set; }{{ f.init }}
         {{~ end ~}}
+        {{~ for p in parents ~}}
+            public Guid? {{ p }} { get; set; }
+        {{~ end ~}}
         }
         """;
 
@@ -42,7 +45,10 @@ public class CodeGenerator : ICodeGenerator
 
         public record Create{{ name }}Command(
             {{~ for f in fields ~}}
-            {{ f.type }} {{ f.name }}{{ if !for.last }},{{ end }}
+            {{ f.type }} {{ f.name }}{{ if !for.last || parents.size > 0 }},{{ end }}
+            {{~ end ~}}
+            {{~ for p in parents ~}}
+            Guid? {{ p }} = null{{ if !for.last }},{{ end }}
             {{~ end ~}}
         );
 
@@ -68,7 +74,7 @@ public class CodeGenerator : ICodeGenerator
         }
         """;
 
-    private const string HandlerTemplate = """
+     private const string HandlerTemplate = """
         using Generated.Commands;
         using Generated.Interfaces;
         using Generated.Models;
@@ -86,6 +92,9 @@ public class CodeGenerator : ICodeGenerator
                     Id = Guid.NewGuid(),
         {{~ for f in fields ~}}
                     {{ f.name }} = command.{{ f.name }},
+        {{~ end ~}}
+        {{~ for p in parents ~}}
+                    {{ p }} = command.{{ p }},
         {{~ end ~}}
                 };
 
@@ -141,6 +150,7 @@ public class CodeGenerator : ICodeGenerator
             var model = new
             {
                 Name = name,
+                 Parents = (table.Parents ?? []).Select(p => $"{Capital(p)}Id").ToList(),
                 Fields = table.Fields.Select(f => new
                 {
                     Name = Capital(f.Name),
