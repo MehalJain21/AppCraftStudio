@@ -18,5 +18,9 @@ public interface IProjectWriter
     Task<Project?> Find(Guid projectId, Guid userId, CancellationToken ct);
 
     Task Add(Project project, CancellationToken ct);
+
+    // save the new project with a copy of the old project's design
+    Task AddCopy(Project copy, Guid sourceId, CancellationToken ct);
+
     Task Delete(Project project, CancellationToken ct);
 }

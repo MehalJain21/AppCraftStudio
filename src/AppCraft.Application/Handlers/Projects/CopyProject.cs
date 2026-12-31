@@ -18,7 +18,7 @@ public class CopyProjectHandler(IProjectWriter projects)
             Description = source.Description
         };
 
-        await projects.Add(copy, ct);
+        await projects.AddCopy(copy, source.Id, ct);
         return new(copy.Id);
     }
 }

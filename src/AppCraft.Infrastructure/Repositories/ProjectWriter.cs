@@ -24,6 +24,59 @@ public class ProjectWriter(AppDbContext db) : IProjectWriter
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task AddCopy(Project copy, Guid sourceId, CancellationToken ct)
+    {
+        db.Projects.Add(copy);
+
+        var tables = await db.Set<AppTable>()
+            .AsNoTracking()
+            .Include(t => t.Fields)
+            .Where(t => t.ProjectId == sourceId)
+            .ToListAsync(ct);
+
+        var oldIds = tables.Select(t => t.Id).ToList();
+        var newIds = new Dictionary<Guid, Guid>(); // old table id -> new table id
+
+        foreach (var table in tables)
+        {
+            var newTable = new AppTable
+            {
+                ProjectId = copy.Id,
+                Name = table.Name,
+                CreatedAt = table.CreatedAt,
+                Fields = table.Fields.Select(f => new AppField
+                {
+                    Name = f.Name,
+                    Type = f.Type,
+                    IsRequired = f.IsRequired,
+                    IsUnique = f.IsUnique,
+                    MaxLength = f.MaxLength
+                }).ToList()
+            };
+
+            newIds[table.Id] = newTable.Id;
+            db.Set<AppTable>().Add(newTable);
+        }
+
+        var links = await db.Set<AppLink>()
+            .AsNoTracking()
+            .Where(l => oldIds.Contains(l.FromTableId) && oldIds.Contains(l.ToTableId))
+            .ToListAsync(ct);
+
+        foreach (var link in links)
+        {
+            db.Set<AppLink>().Add(new AppLink
+            {
+                FromTableId = newIds[link.FromTableId],
+                ToTableId = newIds[link.ToTableId],
+                Type = link.Type
+            });
+        }
+
+        // saves everything together: all or nothing
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task Delete(Project project, CancellationToken ct)
     {
         db.Projects.Remove(project);
