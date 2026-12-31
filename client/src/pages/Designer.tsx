@@ -133,6 +133,8 @@ export default function Designer() {
       <main className="container">
         <h1>Design your data</h1>
 
+        <div className="project-menu">
+
         <Link to={`/projects/${projectId}/code`}>View code →</Link>
 
         <Link to={`/projects/${projectId}/pages`}>Build pages →</Link>
@@ -148,6 +150,9 @@ export default function Designer() {
         <Link to={`/projects/${projectId}/dashboard`}>Dashboard →</Link>
 
         {error && <p className="error">{error}</p>}
+
+
+        </div>
 
         <AiHelper
   projectId={projectId!}
