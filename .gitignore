@@ -1,0 +1,14 @@
+# .NET build output
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+
+# React
+node_modules/
+dist/
+
+# secrets
+.env
+.env.*

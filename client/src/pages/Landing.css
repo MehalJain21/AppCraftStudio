@@ -1,0 +1,55 @@
+.landing h1, .landing h2, .landing h3 {
+  font-family: 'DM Serif Display', serif;
+  font-weight: 400;
+  color: #7a1128;
+}
+
+.landing h2 { margin: 16px 0 0; font-size: 32px; text-align: center; }
+.landing h3 { margin: 0; font-size: 22px; }
+
+.landing a.btn {
+  display: inline-block;
+  padding: 10px 22px;
+  color: #ffffff;
+  background: #c8243c;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.landing a.btn.big { padding: 16px 36px; font-size: 18px; }
+
+.scallop {
+  height: 16px;
+  background: radial-gradient(circle at 16px 0, #f9c9d4 15px, transparent 16px);
+  background-size: 32px 16px;
+}
+
+.hero { max-width: 720px; margin: 0 auto; padding: 72px 24px; text-align: center; }
+.hero h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.1; }
+.hero p { margin: 20px 0 28px; font-size: 18px; }
+
+.stripes {
+  height: 28px;
+  background: repeating-linear-gradient(90deg, #c8243c 0 24px, #fff8f1 24px 48px);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.steps li {
+  padding: 14px 28px;
+  font-weight: 700;
+  background: #f9c9d4;
+  border-radius: 999px;
+}
+
+.rehearsal { align-items: center; text-align: center; }
+.rehearsal .badge { align-self: center; }
+
+footer { padding: 24px; text-align: center; background: #f9c9d4; }

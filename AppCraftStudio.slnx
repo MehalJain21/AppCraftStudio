@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AppCraft.Api/AppCraft.Api.csproj" />
+    <Project Path="src/AppCraft.Application/AppCraft.Application.csproj" />
+    <Project Path="src/AppCraft.Domain/AppCraft.Domain.csproj" />
+    <Project Path="src/AppCraft.Infrastructure/AppCraft.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AppCraft.Tests/AppCraft.Tests.csproj" />
+  </Folder>
+</Solution>

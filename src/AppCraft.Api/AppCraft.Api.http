@@ -1,0 +1,73 @@
+### Register
+POST http://localhost:5178/api/auth/register
+Content-Type: application/json
+
+{ "name": "Mehal", "email": "mehal@test.com", "password": "Test@1234" }
+
+### Login
+# @name login
+POST http://localhost:5178/api/auth/login
+Content-Type: application/json
+
+{ "email": "mehal@test.com", "password": "Test@1234" }
+
+### My details (run Login first)
+GET http://localhost:5178/api/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Create project
+# @name create
+POST http://localhost:5178/api/projects
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "name": "My Bakery", "description": "Cake orders", "isTemplate": false }
+
+### List projects
+GET http://localhost:5178/api/projects
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Copy project
+POST http://localhost:5178/api/projects/{{create.response.body.$.id}}/copy
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Delete project
+DELETE http://localhost:5178/api/projects/{{create.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Register a friend (send once)
+POST http://localhost:5178/api/auth/register
+Content-Type: application/json
+
+{ "name": "Friend", "email": "friend@test.com", "password": "Test@1234" }
+
+### Friend login
+# @name friend
+POST http://localhost:5178/api/auth/login
+Content-Type: application/json
+
+{ "email": "friend@test.com", "password": "Test@1234" }
+
+### My teams
+# @name teams
+GET http://localhost:5178/api/teams
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Invite friend
+# @name invite
+POST http://localhost:5178/api/teams/{{teams.response.body.$[0].id}}/invites
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "email": "friend@test.com", "role": "Editor" }
+
+### Friend accepts
+POST http://localhost:5178/api/invites/accept
+Authorization: Bearer {{friend.response.body.$.token}}
+Content-Type: application/json
+
+{ "token": "{{invite.response.body.$.token}}" }
+
+### Team members
+GET http://localhost:5178/api/teams/{{teams.response.body.$[0].id}}/members
+Authorization: Bearer {{login.response.body.$.token}}
