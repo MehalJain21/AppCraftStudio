@@ -130,6 +130,10 @@ builder.Services.AddScoped<AppCraft.Application.Publishing.DashboardHandler>();
 builder.Services.AddScoped<AppCraft.Application.Publishing.IFailureStore,
     AppCraft.Infrastructure.Data.FailureStore>();
 
+    builder.Services.AddScoped<IRowStore, AppCraft.Infrastructure.Data.RowStore>();
+builder.Services.AddScoped<ICommandHandler<SaveRowCommand, Result<bool>>, SaveRowHandler>();
+builder.Services.AddScoped<IQueryHandler<ListRowsQuery, List<Dictionary<string, string>>>, ListRowsHandler>();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

@@ -37,8 +37,8 @@ function fromSnapshot(snapshot: Snapshot, pageId?: string): Loaded | undefined {
   return { id: page.id, widgets: page.layout, fields }
 }
 
-function PreviewForm({ fields, onAdd }: { fields: Field[]; onAdd: (row: Row) => void }) {
-  function submit(event: SyntheticEvent<HTMLFormElement>) {
+function PreviewForm({ fields, onAdd }: { fields: Field[]; onAdd: (row: Row) => Promise<boolean> }) {
+  async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
@@ -49,8 +49,8 @@ function PreviewForm({ fields, onAdd }: { fields: Field[]; onAdd: (row: Row) => 
         f.type === 'YesNo' ? (data.has(f.name) ? 'Yes' : 'No') : String(data.get(f.name) ?? '')
     })
 
-    onAdd(row)
-    form.reset()
+    // clear the form only if saving worked
+    if (await onAdd(row)) form.reset()
   }
 
   return (
@@ -76,6 +76,7 @@ function PreviewForm({ fields, onAdd }: { fields: Field[]; onAdd: (row: Row) => 
     </form>
   )
 }
+  
 
 function sampleValue(field: Field, n: number) {
   if (field.type === 'Number') return String(n * 10)
@@ -147,6 +148,17 @@ export default function PagePreview({ published = false }: { published?: boolean
     }
   }, [published, projectId, pageId])
 
+    // published app only: load the saved rows
+  useEffect(() => {
+    if (!published || !snapshot) return
+
+    snapshot.tables.forEach((table) => {
+      request<Row[]>(`/published/${projectId}/rows?tableName=${encodeURIComponent(table.name)}`)
+        .then((list) => setRows((all) => ({ ...all, [table.id]: list })))
+        .catch((err: Error) => setError(err.message))
+    })
+  }, [published, snapshot, projectId])
+
   if (!published && !token) return <Navigate to="/login" replace />
 
   function openPage(id: string) {
@@ -191,19 +203,35 @@ export default function PagePreview({ published = false }: { published?: boolean
 
     if (fields.length === 0) return <p>Pick a table with fields in the page builder.</p>
 
-    if (widget.type === 'form') {
+     
+          if (widget.type === 'form') {
       return (
         <PreviewForm
           fields={fields}
-          onAdd={(row) => {
+          onAdd={async (row) => {
+            setError('')
+            setMessage('')
+
+            if (published) {
+              const tableName = snapshot?.tables.find((t) => t.id === widget.tableId)?.name
+
+              try {
+                await request(`/published/${projectId}/rows`, 'POST', { tableName, values: row })
+              } catch (err) {
+                setError((err as Error).message)
+                return false
+              }
+
+              recordAction(widget.tableId, row)
+            }
+
             setRows((all) => ({ ...all, [widget.tableId]: [...(all[widget.tableId] ?? []), row] }))
-            setMessage('Added. It is cleared when you refresh.')
-                        if (published) recordAction(widget.tableId, row)
+            setMessage(published ? 'Saved.' : 'Added. It is cleared when you refresh.')
+            return true
           }}
         />
       )
     }
-
     if (widget.type === 'table') {
       return (
         <div className="scroll">

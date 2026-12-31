@@ -170,6 +170,40 @@ namespace AppCraft.Infrastructure.Data.Migrations
                     b.ToTable("app_pages", (string)null);
                 });
 
+            modelBuilder.Entity("AppCraft.Domain.AppRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("data");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("TableName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("table_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_app_rows");
+
+                    b.HasIndex("ProjectId", "TableName")
+                        .HasDatabaseName("ix_app_rows_project_id_table_name");
+
+                    b.ToTable("app_rows", (string)null);
+                });
+
             modelBuilder.Entity("AppCraft.Domain.AppTable", b =>
                 {
                     b.Property<Guid>("Id")
@@ -514,6 +548,16 @@ namespace AppCraft.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_app_pages_projects_project_id");
+                });
+
+            modelBuilder.Entity("AppCraft.Domain.AppRow", b =>
+                {
+                    b.HasOne("AppCraft.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_app_rows_projects_project_id");
                 });
 
             modelBuilder.Entity("AppCraft.Domain.AppTable", b =>

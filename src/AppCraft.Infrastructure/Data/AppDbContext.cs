@@ -17,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AppPage> AppPages => Set<AppPage>();
     public DbSet<AppVersion> AppVersions => Set<AppVersion>();
 
+        public DbSet<AppRow> AppRows => Set<AppRow>();
+
     public DbSet<PublishFailure> PublishFailures => Set<PublishFailure>();
 
         public DbSet<AppAction> AppActions => Set<AppAction>();
@@ -82,5 +84,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     e.HasOne<Project>().WithMany().HasForeignKey(f => f.ProjectId);
 });
+
+        model.Entity<AppRow>(e =>
+        {
+            e.HasOne<Project>().WithMany().HasForeignKey(r => r.ProjectId);
+            e.HasIndex(r => new { r.ProjectId, r.TableName });
+            e.Property(r => r.Data).HasColumnType("jsonb");
+        });
     }
 }

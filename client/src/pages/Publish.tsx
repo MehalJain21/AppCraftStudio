@@ -15,7 +15,7 @@ export default function Publish() {
     setLog((all) => [...all, line])
   }
 
-  async function publish() {
+  async function publish(force: boolean) {
     setRunning(true)
     setLog(['Connecting...'])
     setError('')
@@ -32,7 +32,7 @@ export default function Publish() {
     try {
       await connection.start()
       addLine('Connected.')
-      await connection.invoke('Publish', projectId)
+      await connection.invoke('Publish', projectId, force)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -41,8 +41,13 @@ export default function Publish() {
     }
   }
 
+  function publishAnyway() {
+    if (window.confirm('Some old user actions will fail. Publish anyway?')) publish(true)
+  }
+
   const published = log.some((line) => line.startsWith('Published version'))
   const failed = !running && log.length > 0 && !published
+  const blocked = !running && log.includes('Publish blocked because Rebuild Rehearsal found problems.')
 
   return (
     <>
@@ -54,12 +59,14 @@ export default function Publish() {
       <main className="container">
         <h1>Publish your app</h1>
 
-        <button onClick={publish} disabled={running}>
+        <button onClick={() => publish(false)} disabled={running}>
           {running ? 'Publishing…' : 'Publish'}
         </button>
 
         {error && <p className="error">{error}</p>}
         {log.length > 0 && <pre className="code-block">{log.join('\n')}</pre>}
+
+        {blocked && <button onClick={publishAnyway}>Publish anyway</button>}
 
         {failed && <ExplainError errorText={[...log, error].join('\n')} />}
 
