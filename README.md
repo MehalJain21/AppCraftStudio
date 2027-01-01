@@ -2,6 +2,11 @@
 
 An app builder where users design, generate, test, publish and rebuild apps without writing code.
 
+**Live demo:** https://appcraftstudio.onrender.com
+
+> Free hosting, so the first load can take about a minute. Please use fake data only.
+> Running generated tests is switched off on the live demo for safety.
+
 ## ⭐ Rebuild Rehearsal
 
 Replays users' old actions on a new design using fake data, then shows what will fail, why, and how to fix it.
@@ -14,6 +19,7 @@ Replays users' old actions on a new design using fake data, then shows what will
 - Data designer for tables, fields and links
 - Drag and drop page builder with preview
 - Code generator for backend, React and tests
+- One-to-many table links and unique rules in generated apps
 - Code viewer and ZIP download
 - AI helper to suggest tables and explain errors (Gemini)
 - One-click tests with sample data
@@ -27,6 +33,7 @@ Replays users' old actions on a new design using fake data, then shows what will
 - **Backend:** .NET 10 Web API, CQRS with Clean Architecture, own handlers
 - **Data:** PostgreSQL, Dapper (read), EF Core (save)
 - **Frontend:** React, TypeScript, Vite
+- **Deployment:** Docker, Render, Neon
 - **Other:** Scriban, SignalR, Gemini API, xUnit, GitHub Actions
 
 ## Run Locally
@@ -56,5 +63,6 @@ Open http://localhost:5173
 
 ## Planned
 
-- Docker and online deployment
-- Table links, unique rules and login in generated apps
+- Many-to-many links
+- Login in generated apps
+- Keep the user's own code changes on rebuild
