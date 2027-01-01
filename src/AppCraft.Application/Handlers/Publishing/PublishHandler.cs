@@ -40,26 +40,32 @@ public class PublishHandler(
             return new(default, "Add a table with fields first.");
 
         await log($"Created {files.Count} files.");
-        await log("Running tests...");
-        var report = await runner.Run(files, ct);
-
-        foreach (var test in report.Results)
-            await log($"{(test.Passed ? "PASS" : "FAIL")}  {test.Name}");
-
-        if (!report.Passed)
+               if (runner.Enabled)
         {
-            if (report.Results.Count == 0) await log(report.Log);
+            await log("Running tests...");
+            var report = await runner.Run(files, ct);
 
-            var message = string.Join("\n", report.Results
-                .Where(t => !t.Passed)
-                .Select(t => $"{t.Name}: {t.Error}"));
+            foreach (var test in report.Results)
+                await log($"{(test.Passed ? "PASS" : "FAIL")}  {test.Name}");
 
-            if (message.Length == 0) message = report.Log;
+            if (!report.Passed)
+            {
+                if (report.Results.Count == 0) await log(report.Log);
 
-            await SaveFailure(projectId, message, ct);
-            return new(default, "Publish blocked because tests failed.");
+                var message = string.Join("\n", report.Results
+                    .Where(t => !t.Passed)
+                    .Select(t => $"{t.Name}: {t.Error}"));
+
+                if (message.Length == 0) message = report.Log;
+
+                await SaveFailure(projectId, message, ct);
+                return new(default, "Publish blocked because tests failed.");
+            }
         }
-
+        else
+        {
+            await log("SKIPPED  Tests are switched off on this server.");
+        }
         await log("Running Rebuild Rehearsal...");
         var (check, checkError) = await rehearsal.Handle(new RehearsalQuery(userId, projectId), ct);
 

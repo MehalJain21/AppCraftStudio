@@ -2,13 +2,21 @@ using System.Diagnostics;
 using System.Xml.Linq;
 using AppCraft.Application.Code;
 using AppCraft.Application.Testing;
+using Microsoft.Extensions.Configuration;
 
 namespace AppCraft.Infrastructure.Data;
 
-public class TestRunner : ITestRunner
+public class TestRunner(IConfiguration config) : ITestRunner
 {
+    // off unless the setting says "true"
+    public bool Enabled => string.Equals(
+        config["Testing:RunGeneratedCode"], "true", StringComparison.OrdinalIgnoreCase);
+
     public async Task<TestReport> Run(List<CodeFile> files, CancellationToken ct)
     {
+        if (!Enabled)
+            return new(false, [], "Running tests is switched off on this server.");
+
         var folder = Path.Combine(Path.GetTempPath(), "appcraft-" + Guid.NewGuid().ToString("N"));
 
         try
