@@ -21,11 +21,17 @@ internal static class ReactTemplates
             new("client/src/App.tsx", Template.Parse(App).Render(new { Tables = names }))
         };
 
-        foreach (var table in tables)
+                foreach (var table in tables)
         {
             var name = Capital(table.Name);
             var fields = table.Fields.Select(ToView).ToList();
-            var code = Template.Parse(Page).Render(new { Name = name, Fields = fields });
+            var parents = (table.Parents ?? []).Select(p => new
+            {
+                Name = Capital(p),
+                Key = JsonNamingPolicy.CamelCase.ConvertName(Capital(p) + "Id")
+            }).ToList();
+
+            var code = Template.Parse(Page).Render(new { Name = name, Fields = fields, Parents = parents });
 
             files.Add(new($"client/src/pages/{name}Page.tsx", code));
         }
@@ -172,14 +178,27 @@ internal static class ReactTemplates
         }
         """;
 
-    private const string Page = """
+      private const string Page = """
         import { useEffect, useState } from 'react'
         import type { SyntheticEvent } from 'react'
 
         type Row = Record<string, unknown> & { id: string }
 
+        // shows the first text value of a row, not its id
+        function nameOf(item: Row) {
+          const text = Object.entries(item).find(
+            ([key, value]) => key !== 'id' && !key.endsWith('Id') && typeof value === 'string')
+          return String(text?.[1] ?? item.id)
+        }
+
+        function nameOfId(list: Row[] | undefined, id: unknown) {
+          const item = list?.find((i) => i.id === id)
+          return item ? nameOf(item) : ''
+        }
+
         export default function {{ name }}Page() {
           const [rows, setRows] = useState<Row[]>([])
+          const [lists, setLists] = useState<Record<string, Row[]>>({})
           const [version, setVersion] = useState(0)
           const [error, setError] = useState('')
 
@@ -193,6 +212,15 @@ internal static class ReactTemplates
               .catch(() => setError('Could not load. Is the API running?'))
           }, [version])
 
+          useEffect(() => {
+        {{~ for p in parents ~}}
+            fetch('/api/{{ p.name }}')
+              .then((response) => (response.ok ? response.json() : []))
+              .then((items) => setLists((old) => ({ ...old, {{ p.key }}: items })))
+              .catch(() => setError('Could not load {{ p.name }}.'))
+        {{~ end ~}}
+          }, [])
+
           async function add(event: SyntheticEvent<HTMLFormElement>) {
             event.preventDefault()
             setError('')
@@ -205,6 +233,9 @@ internal static class ReactTemplates
               body: JSON.stringify({
         {{~ for f in fields ~}}
                 {{ f.key }}: {{ f.value }},
+        {{~ end ~}}
+        {{~ for p in parents ~}}
+                {{ p.key }}: data.get('{{ p.key }}') || null,
         {{~ end ~}}
               }),
             })
@@ -233,6 +264,14 @@ internal static class ReactTemplates
         {{~ for f in fields ~}}
                 {{ f.input }}
         {{~ end ~}}
+        {{~ for p in parents ~}}
+                <select name="{{ p.key }}">
+                  <option value="">Choose {{ p.name }}</option>
+                  {(lists.{{ p.key }} ?? []).map((item) => (
+                    <option key={item.id} value={item.id}>{nameOf(item)}</option>
+                  ))}
+                </select>
+        {{~ end ~}}
                 <button>Add</button>
               </form>
 
@@ -242,6 +281,9 @@ internal static class ReactTemplates
         {{~ for f in fields ~}}
                     <th>{{ f.label }}</th>
         {{~ end ~}}
+        {{~ for p in parents ~}}
+                    <th>{{ p.name }}</th>
+        {{~ end ~}}
                     <th></th>
                   </tr>
                 </thead>
@@ -250,6 +292,9 @@ internal static class ReactTemplates
                     <tr key={row.id}>
         {{~ for f in fields ~}}
                       <td>{{ f.show }}</td>
+        {{~ end ~}}
+        {{~ for p in parents ~}}
+                      <td>{nameOfId(lists.{{ p.key }}, row.{{ p.key }})}</td>
         {{~ end ~}}
                       <td><button onClick={() => remove(row.id)}>Delete</button></td>
                     </tr>

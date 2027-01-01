@@ -58,7 +58,15 @@ public class UniqueRuleTests
 
         Assert.Contains("public Guid? CoursesId", model);
         Assert.Contains("@CoursesId", store);
+
+
+                var page = files.Single(f => f.Path == "client/src/pages/StudentsPage.tsx").Content;
+
+        Assert.Contains("<select name=\"coursesId\">", page);
+        Assert.Contains("fetch('/api/Courses')", page);
 }
 
+
+      
        
 }
